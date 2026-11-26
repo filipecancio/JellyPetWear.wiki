@@ -1,6 +1,6 @@
 # Bem-vindo à Wiki do JellyPetWear 🐾💧
 
-O **JellyPetWear** é a versão nativa para Wear OS do clássico *JellyPetWatch*, um Tamagotchi interativo, minimalista e orgânico.
+O **JellyPetWear** é a versão nativa para Wear OS do clássico [JellyPetWatch](https://github.com/filipecancio/JellyPetWatch) (desenvolvido originalmente para Apple Watch), um Tamagotchi interativo, minimalista e orgânico.
 
 Diferente dos jogos convencionais, o JellyPetWear não utiliza imagens PNG ou modelos 3D. A criatura inteira e seu ambiente são renderizados matematicamente em tempo real na GPU do relógio utilizando **AGSL (Android Graphics Shading Language)** e **SDFs (Signed Distance Fields)**.
 
@@ -15,6 +15,9 @@ Diferente dos jogos convencionais, o JellyPetWear não utiliza imagens PNG ou mo
 
 ## 📖 Navegue pela Wiki
 
-1. [Arquitetura do Projeto](Architecture)
-2. [Entendendo os Shaders AGSL e SDF](AGSL-Shaders)
-3. [Física de Mola e Animações no Compose](Physics-and-Haptics)
+1. 🏗️ **[Arquitetura do Projeto](Architecture)**
+2. 🎨 **[Entendendo os Shaders AGSL e SDF](AGSL-Shaders)**
+3. 🧲 **[Física e Feedback Tátil](Physics-and-Haptics)**
+
+---
+*Projeto original e referências do watchOS:* [filipecancio/JellyPetWatch](https://github.com/filipecancio/JellyPetWatch)
