@@ -20,7 +20,9 @@ object JellyShader {
             float minDim = min(uResolution.x, uResolution.y);
             float2 position = fragCoord;
             float2 uSize = uResolution;
-            float2 u_pet_center = uCenter;
+            
+            // O centro do pet acompanha parcialmente o toque (0.4) para dar elasticidade fluida idêntica ao iOS
+            float2 u_pet_center = uCenter + uTouch * 0.4;
             float2 u_touch_center = uCenter + uTouch;
             
             // Animação de balanço das orelhas
@@ -28,12 +30,12 @@ object JellyShader {
             float2 u_pet_half_size = float2(minDim * 0.11, minDim * 0.095);
             float u_pet_radius = minDim * 0.065;
             
-            // Orelhinhas ajustadas: menores, mais afastadas (nos cantos superiores) e mais delicadas como no iOS
+            // Orelhinhas acompanham o movimento do corpo do pet
             float2 earPosL = u_pet_center + float2(-u_pet_half_size.x * 0.85 - earWiggle * 0.4, -u_pet_half_size.y - minDim * 0.05 + earWiggle);
             float2 earPosR = u_pet_center + float2( u_pet_half_size.x * 0.85 - earWiggle * 0.4, -u_pet_half_size.y - minDim * 0.05 - earWiggle);
             
             float safeK = max(uBlendK, 0.001);
-            float earK = minDim * 0.025; // Blend mais isolado para não grudarem
+            float earK = minDim * 0.025;
             float dist = 0.0;
             float blend = 0.0;
             float distX = 0.0;
@@ -48,11 +50,11 @@ object JellyShader {
                     pt = position + float2(0.0, 1.0);
                 }
 
-                // 1. Corpo arredondado
+                // 1. Corpo arredondado (agora rastreia u_pet_center)
                 float2 q = abs(pt - u_pet_center) - u_pet_half_size + float2(u_pet_radius);
                 float dBody = min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - u_pet_radius;
 
-                // 2. Orelhinhas menores e delicadas fundidas com smin
+                // 2. Orelhinhas fundidas com smin
                 float dEarL = length(pt - earPosL) - (minDim * 0.022);
                 float hL = max(earK - abs(dBody - dEarL), 0.0) / earK;
                 float dCreature = min(dBody, dEarL) - hL * hL * earK * 0.25;
@@ -116,7 +118,7 @@ object JellyShader {
                 float coreDepth = clamp(-dist / 30.0, 0.0, 1.0);
                 float3 jellyColor = baseTint + baseTint * (coreDepth * (0.18 + uPetting * 0.14));
 
-                // Rosto Kawaii proporcional
+                // Rosto Kawaii acompanha o u_pet_center
                 float2 pullOffset = (u_touch_center - u_pet_center) * 0.28;
                 float2 faceCenter = u_pet_center + pullOffset + float2(0.0, sin(uAnimTime * 3.0) * (minDim * 0.003));
                 float2 fp = position - faceCenter;
