@@ -7,16 +7,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,11 +49,11 @@ class MainActivity : ComponentActivity() {
                         }
                     )
 
-                    // Botão compacto e discreto na borda inferior do relógio
+                    // Botão circular de ícone (Paleta de Cores / Cristal) na borda inferior
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(bottom = 10.dp),
+                            .padding(bottom = 8.dp),
                         contentAlignment = Alignment.BottomCenter
                     ) {
                         Button(
@@ -61,11 +63,12 @@ class MainActivity : ComponentActivity() {
                                     VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
                                 )
                             },
-                            modifier = Modifier.height(30.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Text(
-                                text = "Cristal: ${currentPalette.third}",
-                                style = MaterialTheme.typography.labelSmall
+                            Icon(
+                                imageVector = Icons.Default.Palette,
+                                contentDescription = "Mudar Cor (${currentPalette.third})",
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
