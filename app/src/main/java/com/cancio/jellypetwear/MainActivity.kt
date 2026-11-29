@@ -5,12 +5,15 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +31,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 var colorIndex by remember { mutableIntStateOf(0) }
+                var feedEffect by remember { mutableStateOf(false) }
+
                 val colorPalettes = listOf(
                     Triple(Color(0xFF19B8FF), Color(0xFF9933FF), "Ciano"),
                     Triple(Color(0xFFFF5722), Color(0xFFFFEB3B), "Laranja"),
@@ -49,27 +54,50 @@ class MainActivity : ComponentActivity() {
                         }
                     )
 
-                    // Botão circular de ícone (Paleta de Cores / Cristal) na borda inferior
+                    // Botões de ação (Snack / Alimentar e Cristal / Mudar Cor) na borda inferior
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(bottom = 8.dp),
                         contentAlignment = Alignment.BottomCenter
                     ) {
-                        Button(
-                            onClick = {
-                                colorIndex = (colorIndex + 1) % colorPalettes.size
-                                vibrator.vibrate(
-                                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
-                                )
-                            },
-                            modifier = Modifier.size(36.dp)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Palette,
-                                contentDescription = "Mudar Cor (${currentPalette.third})",
-                                modifier = Modifier.size(20.dp)
-                            )
+                            // Botão Snack (Alimentar)
+                            Button(
+                                onClick = {
+                                    feedEffect = !feedEffect
+                                    vibrator.vibrate(
+                                        VibrationEffect.createWaveform(longArrayOf(0, 50, 50, 50), -1)
+                                    )
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.WaterDrop,
+                                    contentDescription = "Alimentar (Snack)",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            // Botão Cristal (Mudar Cor)
+                            Button(
+                                onClick = {
+                                    colorIndex = (colorIndex + 1) % colorPalettes.size
+                                    vibrator.vibrate(
+                                        VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+                                    )
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Palette,
+                                    contentDescription = "Mudar Cor (${currentPalette.third})",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }
