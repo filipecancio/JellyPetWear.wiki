@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -46,11 +47,11 @@ class MainActivity : ComponentActivity() {
                         }
                     )
 
-                    // Botão Cristal para alternar a cor do pet na parte inferior
+                    // Botão compacto e discreto na borda inferior do relógio
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(bottom = 16.dp),
+                            .padding(bottom = 10.dp),
                         contentAlignment = Alignment.BottomCenter
                     ) {
                         Button(
@@ -59,9 +60,13 @@ class MainActivity : ComponentActivity() {
                                 vibrator.vibrate(
                                     VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
                                 )
-                            }
+                            },
+                            modifier = Modifier.height(30.dp)
                         ) {
-                            Text(text = "Cristal (${currentPalette.third})")
+                            Text(
+                                text = "Cristal: ${currentPalette.third}",
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
                     }
                 }
