@@ -23,17 +23,17 @@ object JellyShader {
             float2 u_pet_center = uCenter;
             float2 u_touch_center = uCenter + uTouch;
             
-            // Proporções escaladas por minDim para garantir que o pet e as orelhas fiquem visíveis e proporcionais
-            float earWiggle = sin(uAnimTime * 2.8) * (minDim * 0.006);
+            // Animação de balanço das orelhas
+            float earWiggle = sin(uAnimTime * 2.8) * (minDim * 0.005);
             float2 u_pet_half_size = float2(minDim * 0.11, minDim * 0.095);
             float u_pet_radius = minDim * 0.065;
             
-            // Orelhinhas posicionadas no topo com destaque claro
-            float2 earPosL = u_pet_center + float2(-u_pet_half_size.x * 0.58 - earWiggle * 0.4, -u_pet_half_size.y - minDim * 0.04 + earWiggle);
-            float2 earPosR = u_pet_center + float2( u_pet_half_size.x * 0.58 - earWiggle * 0.4, -u_pet_half_size.y - minDim * 0.04 - earWiggle);
+            // Orelhinhas ajustadas: menores, mais afastadas (nos cantos superiores) e mais delicadas como no iOS
+            float2 earPosL = u_pet_center + float2(-u_pet_half_size.x * 0.85 - earWiggle * 0.4, -u_pet_half_size.y - minDim * 0.05 + earWiggle);
+            float2 earPosR = u_pet_center + float2( u_pet_half_size.x * 0.85 - earWiggle * 0.4, -u_pet_half_size.y - minDim * 0.05 - earWiggle);
             
             float safeK = max(uBlendK, 0.001);
-            float earK = minDim * 0.035;
+            float earK = minDim * 0.025; // Blend mais isolado para não grudarem
             float dist = 0.0;
             float blend = 0.0;
             float distX = 0.0;
@@ -52,12 +52,12 @@ object JellyShader {
                 float2 q = abs(pt - u_pet_center) - u_pet_half_size + float2(u_pet_radius);
                 float dBody = min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - u_pet_radius;
 
-                // 2. Orelhinhas fundidas com smin (com raio proporcional para aparecerem bem)
-                float dEarL = length(pt - earPosL) - (minDim * 0.035);
+                // 2. Orelhinhas menores e delicadas fundidas com smin
+                float dEarL = length(pt - earPosL) - (minDim * 0.022);
                 float hL = max(earK - abs(dBody - dEarL), 0.0) / earK;
                 float dCreature = min(dBody, dEarL) - hL * hL * earK * 0.25;
 
-                float dEarR = length(pt - earPosR) - (minDim * 0.035);
+                float dEarR = length(pt - earPosR) - (minDim * 0.022);
                 float hR = max(earK - abs(dCreature - dEarR), 0.0) / earK;
                 dCreature = min(dCreature, dEarR) - hR * hR * earK * 0.25;
 
@@ -133,7 +133,7 @@ object JellyShader {
                 if (uPetting > 0.35) {
                     float arcY = -minDim * 0.006 + 0.095 * (ep.x * ep.x);
                     float dHappyEye = length(float2(max(abs(ep.x) - minDim * 0.013, 0.0), ep.y - arcY)) - minDim * 0.0045;
-                	eyeMask = 1.0 - smoothstep(-0.5, 0.8, dHappyEye);
+                    eyeMask = 1.0 - smoothstep(-0.5, 0.8, dHappyEye);
                 } else {
                     float vScale = mix(0.88, 6.5, clamp(uBlink, 0.0, 1.0));
                     float dEye = length(float2(ep.x, ep.y * vScale)) - minDim * 0.011;
