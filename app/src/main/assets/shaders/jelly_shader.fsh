@@ -5,6 +5,8 @@ uniform float uBlendK;
 uniform float uAnimTime;
 uniform float uPetting;
 uniform float uBlink;
+uniform float3 uBodyColor;
+uniform float3 uAccentColor;
 
 // Signed Distance Function para caixa arredondada
 float sdRoundBox(float2 p, float2 b, float r) {
@@ -24,7 +26,7 @@ half4 main(float2 fragCoord) {
     // Animação de balanço das orelhas
     float earWiggle = sin(uAnimTime * 2.8) * (minDim * 0.004);
     float2 u_pet_half_size = float2(minDim * 0.10, minDim * 0.09);
-    float u_pet_radius = minDim * 0.075; // Equilíbrio perfeito para corpo redondo sem engolir o topo
+    float u_pet_radius = minDim * 0.075;
 
     // Orelhinhas posicionadas um pouco mais acima para visibilidade
     float2 earPosL = u_pet_center + float2(-u_pet_half_size.x * 0.65 - earWiggle * 0.3, -u_pet_half_size.y - minDim * 0.035 + earWiggle);
@@ -91,12 +93,9 @@ half4 main(float2 fragCoord) {
     float glow1 = smoothstep(85.0, 4.0, length(position - orb1)) * 0.40;
     float glow2 = smoothstep(80.0, 4.0, length(position - orb2)) * 0.34;
 
-    float3 u_body_color = float3(0.1, 0.72, 0.98);
-    float3 u_accent_color = float3(0.6, 0.2, 0.9);
-
     float2 grid0 = abs(fract(position / 20.0 - float2(0.5)) - float2(0.5)) * 20.0;
     float gridAlpha0 = 1.0 - smoothstep(0.0, 1.15, min(grid0.x, grid0.y));
-    float3 bgOriginal = bgBase + u_body_color * glow1 + u_accent_color * glow2 + float3(gridAlpha0 * 0.055);
+    float3 bgOriginal = bgBase + uBodyColor * glow1 + uAccentColor * glow2 + float3(gridAlpha0 * 0.055);
 
     float aa = clamp(0.5 - dist, 0.0, 1.0);
     float3 finalRGB = bgOriginal;
@@ -110,7 +109,7 @@ half4 main(float2 fragCoord) {
         float nz = sqrt(max(1.0 - edgeCurve * 0.85, 0.05));
         float3 normal3D = normalize(float3(grad2D * edgeCurve, nz));
 
-        float3 baseTint = mix(u_body_color, u_accent_color, blend * 0.78);
+        float3 baseTint = mix(uBodyColor, uAccentColor, blend * 0.78);
         float coreDepth = clamp(-dist / 30.0, 0.0, 1.0);
         float3 jellyColor = baseTint + baseTint * (coreDepth * (0.18 + uPetting * 0.14));
 

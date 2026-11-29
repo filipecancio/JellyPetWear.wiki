@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
@@ -26,6 +27,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun JellyPet(
     modifier: Modifier = Modifier,
+    bodyColor: Color = Color(0xFF19B8FF),
+    accentColor: Color = Color(0xFF9933FF),
     onHapticFeedback: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -146,6 +149,8 @@ fun JellyPet(
         shader.setFloatUniform("uAnimTime", time)
         shader.setFloatUniform("uPetting", if (touchX.value != 0f || touchY.value != 0f) 1.0f else 0.0f)
         shader.setFloatUniform("uBlink", 0.0f)
+        shader.setFloatUniform("uBodyColor", bodyColor.red, bodyColor.green, bodyColor.blue)
+        shader.setFloatUniform("uAccentColor", accentColor.red, accentColor.green, accentColor.blue)
 
         drawIntoCanvas { canvas ->
             canvas.nativeCanvas.drawRect(
