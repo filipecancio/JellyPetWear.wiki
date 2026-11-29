@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
@@ -49,8 +50,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun JellyPetApp(onHapticFeedback: () -> Unit) {
+    val context = LocalContext.current
     val density = LocalDensity.current
-    val shader = remember { RuntimeShader(JellyShader.AGSL_CODE) }
+    val shader = remember {
+        val code = context.assets.open("shaders/jelly_shader.fsh").bufferedReader().use { it.readText() }
+        RuntimeShader(code)
+    }
     val paint = remember(shader) {
         android.graphics.Paint().apply {
             this.shader = shader
