@@ -7,6 +7,8 @@ uniform float uPetting;
 uniform float uBlink;
 uniform float3 uBodyColor;
 uniform float3 uAccentColor;
+uniform float2 uSnackCenter;
+uniform float uSnackRadius;
 
 // Signed Distance Function para caixa arredondada
 float sdRoundBox(float2 p, float2 b, float r) {
@@ -34,6 +36,7 @@ half4 main(float2 fragCoord) {
 
     float safeK = max(uBlendK, 0.001);
     float earK = minDim * 0.04;
+    float snackK = minDim * 0.05;
     float dist = 0.0;
     float blend = 0.0;
     float distX = 0.0;
@@ -61,7 +64,14 @@ half4 main(float2 fragCoord) {
         float hR = max(earK - abs(dCreature - dEarR), 0.0) / earK;
         dCreature = min(dCreature, dEarR) - hR * hR * earK * 0.25;
 
-        // 3. Toque / Carinho (Touch)
+        // 3. Gota de Snack (Alimentar) fundida com smin
+        if (uSnackRadius > 0.5) {
+            float dSnack = length(pt - uSnackCenter) - uSnackRadius;
+            float hS = max(snackK - abs(dCreature - dSnack), 0.0) / snackK;
+            dCreature = min(dCreature, dSnack) - hS * hS * snackK * 0.25;
+        }
+
+        // 4. Toque / Carinho (Touch)
         float dTouch = length(pt - u_touch_center) - (minDim * 0.04);
         float hT = max(safeK - abs(dCreature - dTouch), 0.0) / safeK;
         float mT = hT * hT * 0.5;
@@ -92,6 +102,9 @@ half4 main(float2 fragCoord) {
     float2 orb2 = center + float2(sin(uAnimTime * 0.6) * 24.0 + 22.0, cos(uAnimTime * 0.8) * 18.0 + 16.0);
     float glow1 = smoothstep(85.0, 4.0, length(position - orb1)) * 0.40;
     float glow2 = smoothstep(80.0, 4.0, length(position - orb2)) * 0.34;
+
+    float3 u_body_color = float3(0.1, 0.72, 0.98);
+    float3 u_accent_color = float3(0.6, 0.2, 0.9);
 
     float2 grid0 = abs(fract(position / 20.0 - float2(0.5)) - float2(0.5)) * 20.0;
     float gridAlpha0 = 1.0 - smoothstep(0.0, 1.15, min(grid0.x, grid0.y));

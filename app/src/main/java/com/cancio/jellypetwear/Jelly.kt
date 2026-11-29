@@ -29,6 +29,7 @@ fun JellyPet(
     modifier: Modifier = Modifier,
     bodyColor: Color = Color(0xFF19B8FF),
     accentColor: Color = Color(0xFF9933FF),
+    feedTrigger: Int = 0,
     onHapticFeedback: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -51,12 +52,32 @@ fun JellyPet(
 
     val touchX = remember { Animatable(0f) }
     val touchY = remember { Animatable(0f) }
+
+    // Animação da gota de Snack (Alimentar)
+    val snackRadius = remember { Animatable(0f) }
+    val snackOffsetY = remember { Animatable(-150f) }
+
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         while (true) {
             time += 0.016f
             kotlinx.coroutines.delay(16)
+        }
+    }
+
+    LaunchedEffect(feedTrigger) {
+        if (feedTrigger > 0) {
+            snackRadius.snapTo(28f)
+            snackOffsetY.snapTo(-150f)
+            snackOffsetY.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(
+                    dampingRatio = 0.4f,
+                    stiffness = Spring.StiffnessMedium
+                )
+            )
+            snackRadius.animateTo(0f)
         }
     }
 
@@ -147,10 +168,12 @@ fun JellyPet(
         shader.setFloatUniform("uTouch", touchX.value, touchY.value)
         shader.setFloatUniform("uBlendK", with(density) { blendFactor.dp.toPx() })
         shader.setFloatUniform("uAnimTime", time)
-        shader.setFloatUniform("uPetting", if (touchX.value != 0f || touchY.value != 0f) 1.0f else 0.0f)
+        shader.setFloatUniform("uPetting", if (snackRadius.value > 0f || touchX.value != 0f || touchY.value != 0f) 2.0f else 0.0f)
         shader.setFloatUniform("uBlink", 0.0f)
         shader.setFloatUniform("uBodyColor", bodyColor.red, bodyColor.green, bodyColor.blue)
         shader.setFloatUniform("uAccentColor", accentColor.red, accentColor.green, accentColor.blue)
+        shader.setFloatUniform("uSnackCenter", size.width / 2f, (size.height / 2f) + snackOffsetY.value)
+        shader.setFloatUniform("uSnackRadius", snackRadius.value)
 
         drawIntoCanvas { canvas ->
             canvas.nativeCanvas.drawRect(

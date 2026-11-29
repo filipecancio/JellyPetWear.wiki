@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 var colorIndex by remember { mutableIntStateOf(0) }
-                var feedEffect by remember { mutableStateOf(false) }
+                var feedCount by remember { mutableIntStateOf(0) }
 
                 val colorPalettes = listOf(
                     Triple(Color(0xFF19B8FF), Color(0xFF9933FF), "Ciano"),
@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         bodyColor = currentPalette.first,
                         accentColor = currentPalette.second,
+                        feedTrigger = feedCount,
                         onHapticFeedback = {
                             vibrator.vibrate(
                                 VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
@@ -68,7 +69,7 @@ class MainActivity : ComponentActivity() {
                             // Botão Snack (Alimentar)
                             Button(
                                 onClick = {
-                                    feedEffect = !feedEffect
+                                    feedCount++
                                     vibrator.vibrate(
                                         VibrationEffect.createWaveform(longArrayOf(0, 50, 50, 50), -1)
                                     )
