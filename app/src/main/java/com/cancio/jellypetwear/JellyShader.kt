@@ -2,80 +2,165 @@ package com.cancio.jellypetwear
 
 object JellyShader {
     const val AGSL_CODE = """
-        uniform float2 iResolution;
-        uniform float iTime;
-        uniform float2 touchOffset;
-        uniform float blendFactor;
-        
-        // Função Smooth Minimum polinomial (Inigo Quilez)
-        float smin(float a, float b, float k) {
-            float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-            return mix(b, a, h) - k * h * (1.0 - h);
-        }
-        
-        // Signed Distance Field para um Círculo
-        float sdCircle(float2 p, float r) {
-            return length(p) - r;
-        }
-        
-        // Signed Distance Field para uma Caixa Arredondada
+        uniform float2 uResolution;
+        uniform float2 uCenter;
+        uniform float2 uTouch;
+        uniform float uBlendK;
+        uniform float uAnimTime;
+        uniform float uPetting;
+        uniform float uBlink;
+
+        // Signed Distance Function para caixa arredondada
         float sdRoundBox(float2 p, float2 b, float r) {
-            float2 q = abs(p) - b;
-            return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+            float2 q = abs(p) - b + r;
+            return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
         }
-        
-        half4 main(in float2 fragCoord) {
-            float2 uv = (fragCoord.xy - 0.5 * iResolution.xy) / min(iResolution.x, iResolution.y);
+
+        half4 main(float2 fragCoord) {
+            float2 position = fragCoord;
+            float2 uSize = uResolution;
+            float2 u_pet_center = uCenter;
+            float2 u_touch_center = uCenter + uTouch;
             
-            // Corpo Principal
-            float mainBody = sdRoundBox(uv, float2(0.3, 0.3), 0.1);
+            // Animação de balanço das orelhas (do iOS)
+            float earWiggle = sin(uAnimTime * 2.8) * 2.2;
+            float2 u_pet_half_size = float2(22.0, 19.0);
+            float u_pet_radius = 13.0;
             
-            // Ouvidos ou Extensões orgânicas
-            float2 earPos = uv - float2(0.2, -0.3);
-            float ear = sdCircle(earPos, 0.15);
+            float2 earPosL = u_pet_center + float2(-u_pet_half_size.x * 0.58 - earWiggle * 0.4, -u_pet_half_size.y - 4.0 + earWiggle);
+            float2 earPosR = u_pet_center + float2( u_pet_half_size.x * 0.58 - earWiggle * 0.4, -u_pet_half_size.y - 4.0 - earWiggle);
             
-            float2 earPos2 = uv - float2(-0.2, -0.3);
-            float ear2 = sdCircle(earPos2, 0.15);
-            
-            // Dedo/Interação elástica
-            float2 interactionUv = uv - (touchOffset / iResolution.y);
-            float interactionNode = sdCircle(interactionUv, 0.1);
-            
-            // Fusão de todas as partes usando smin para criar efeito de "Gota de Água" ou Gelatina
-            float d = smin(mainBody, ear, blendFactor / 100.0);
-            d = smin(d, ear2, blendFactor / 100.0);
-            d = smin(d, interactionNode, blendFactor / 100.0);
-            
-            // Rosto simples (Olhos felizes Kawaii e boca)
-            // Se estiver sendo puxado/pressionado, muda a expressão
-            float isTouched = length(touchOffset) > 10.0 ? 1.0 : 0.0;
-            
-            float2 eyeRight = uv - float2(0.15, 0.0) - (touchOffset / iResolution.y)*0.2;
-            float2 eyeLeft = uv - float2(-0.15, 0.0) - (touchOffset / iResolution.y)*0.2;
-            
-            float dEyes = sdCircle(eyeRight, 0.03);
-            dEyes = min(dEyes, sdCircle(eyeLeft, 0.03));
-            
-            // Renderização das Cores (Liquid Glass Effect)
-            float3 col = float3(0.0);
-            
-            if (d < 0.0) {
-                // Interior da gelatina: Ciano escuro
-                col = float3(0.1, 0.7, 0.9);
-                
-                if (dEyes < 0.0) {
-                    col = float3(0.0); // Olhos pretos
+            float safeK = max(uBlendK, 0.001);
+            float earK = 14.0;
+            float dist = 0.0;
+            float blend = 0.0;
+            float distX = 0.0;
+            float distY = 0.0;
+
+            // Loop de 3 amostras para normais analíticas (exatamente como no iOS)
+            for (int i = 0; i < 3; ++i) {
+                float2 pt = position;
+                if (i == 1) {
+                    pt = position + float2(1.0, 0.0);
+                } else if (i == 2) {
+                    pt = position + float2(0.0, 1.0);
                 }
-            } else {
-                // Fundo preto
-                col = float3(0.0);
-                
-                // Brilho de borda (Fresnel Rim) do vidro líquido
-                float rim = exp(-d * 50.0);
-                col += float3(0.1, 0.4, 0.9) * rim;
+
+                // 1. Corpo arredondado
+                float2 q = abs(pt - u_pet_center) - u_pet_half_size + float2(u_pet_radius);
+                float dBody = min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - u_pet_radius;
+
+                // 2. Orelhinhas fundidas com smin
+                float dEarL = length(pt - earPosL) - 10.5;
+                float hL = max(earK - abs(dBody - dEarL), 0.0) / earK;
+                float dCreature = min(dBody, dEarL) - hL * hL * earK * 0.25;
+
+                float dEarR = length(pt - earPosR) - 10.5;
+                float hR = max(earK - abs(dCreature - dEarR), 0.0) / earK;
+                dCreature = min(dCreature, dEarR) - hR * hR * earK * 0.25;
+
+                // 3. Toque / Carinho (Touch)
+                float dTouch = length(pt - u_touch_center) - 12.0;
+                float hT = max(safeK - abs(dCreature - dTouch), 0.0) / safeK;
+                float mT = hT * hT * 0.5;
+                float sT = mT * safeK * 0.5;
+                float dTotal = (dCreature < dTouch) ? (dCreature - sT) : (dTouch - sT);
+                float bTotal = (dCreature < dTouch) ? mT : (1.0 - mT);
+
+                if (i == 0) {
+                    dist = dTotal;
+                    blend = bTotal;
+                } else if (i == 1) {
+                    distX = dTotal;
+                } else {
+                    distY = dTotal;
+                }
             }
-            
-            return half4(col, 1.0);
+
+            // Fundo atmosférico escuro com orbes luminosos e malha óptica (do iOS)
+            float2 center = uSize * 0.5;
+            float2 uv = position / max(uSize, float2(1.0));
+            float3 bgBase = mix(
+                float3(0.03, 0.04, 0.08),
+                float3(0.07, 0.08, 0.14),
+                clamp(uv.y * 0.7 + uv.x * 0.3, 0.0, 1.0)
+            );
+
+            float2 orb1 = center + float2(cos(uAnimTime * 0.7) * 26.0 - 20.0, sin(uAnimTime * 0.9) * 20.0 - 18.0);
+            float2 orb2 = center + float2(sin(uAnimTime * 0.6) * 24.0 + 22.0, cos(uAnimTime * 0.8) * 18.0 + 16.0);
+            float glow1 = smoothstep(85.0, 4.0, length(position - orb1)) * 0.40;
+            float glow2 = smoothstep(80.0, 4.0, length(position - orb2)) * 0.34;
+
+            float3 u_body_color = float3(0.1, 0.72, 0.98);
+            float3 u_accent_color = float3(0.6, 0.2, 0.9);
+
+            float2 grid0 = abs(fract(position / 20.0 - float2(0.5)) - float2(0.5)) * 20.0;
+            float gridAlpha0 = 1.0 - smoothstep(0.0, 1.15, min(grid0.x, grid0.y));
+            float3 bgOriginal = bgBase + u_body_color * glow1 + u_accent_color * glow2 + float3(gridAlpha0 * 0.055);
+
+            float aa = clamp(0.5 - dist, 0.0, 1.0);
+            float3 finalRGB = bgOriginal;
+
+            if (aa > 0.0) {
+                // Normais e Iluminação 3D (exatamente como no iOS)
+                float2 grad2D = normalize(float2(distX - dist, distY - dist) + float2(0.0001));
+                float bevelThickness = 20.0;
+                float edgeFactor = 1.0 - clamp(-dist / bevelThickness, 0.0, 1.0);
+                float edgeCurve = edgeFactor * edgeFactor;
+                float nz = sqrt(max(1.0 - edgeCurve * 0.85, 0.05));
+                float3 normal3D = normalize(float3(grad2D * edgeCurve, nz));
+
+                float3 baseTint = mix(u_body_color, u_accent_color, blend * 0.78);
+                float coreDepth = clamp(-dist / 30.0, 0.0, 1.0);
+                float3 jellyColor = baseTint + baseTint * (coreDepth * (0.18 + uPetting * 0.14));
+
+                // Rosto Kawaii do iOS (Olhos felizes, boca, blush)
+                float2 pullOffset = (u_touch_center - u_pet_center) * 0.28;
+                float2 faceCenter = u_pet_center + pullOffset + float2(0.0, sin(uAnimTime * 3.0) * 1.2);
+                float2 fp = position - faceCenter;
+
+                float dBlushL = length((fp - float2(-18.5, 4.5)) * float2(1.0, 1.35));
+                float dBlushR = length((fp - float2( 18.5, 4.5)) * float2(1.0, 1.35));
+                float blushMask = smoothstep(8.5, 1.5, min(dBlushL, dBlushR));
+                float3 blushColor = float3(1.0, 0.30, 0.55);
+                jellyColor = mix(jellyColor, blushColor, blushMask * (0.42 + uPetting * 0.35));
+
+                float2 ep = float2(abs(fp.x) - 11.5, fp.y + 2.5);
+                float eyeMask = 0.0;
+
+                if (uPetting > 0.35) {
+                    float arcY = -2.2 + 0.095 * (ep.x * ep.x);
+                    float dHappyEye = length(float2(max(abs(ep.x) - 4.8, 0.0), ep.y - arcY)) - 1.65;
+                    eyeMask = 1.0 - smoothstep(-0.5, 0.8, dHappyEye);
+                } else {
+                    float vScale = mix(0.88, 6.5, clamp(uBlink, 0.0, 1.0));
+                    float dEye = length(float2(ep.x, ep.y * vScale)) - 4.3;
+                    eyeMask = 1.0 - smoothstep(-0.5, 0.7, dEye);
+                }
+
+                float mouthY = 4.2 - (fp.x * fp.x) * (0.045 + uPetting * 0.02);
+                float dMouth = length(float2(max(abs(fp.x) - (4.2 + uPetting * 1.6), 0.0), fp.y - mouthY)) - 1.35;
+                float mouthMask = 1.0 - smoothstep(-0.5, 0.7, dMouth);
+
+                float3 featureDark = float3(0.10, 0.05, 0.16);
+                jellyColor = mix(jellyColor, featureDark, clamp(eyeMask + mouthMask, 0.0, 1.0) * 0.92);
+
+                // Iluminação Especular Blinn-Phong + Borda Fresnel do iOS
+                float3 lightDir = normalize(float3(-0.45, -0.65, 0.60));
+                float3 viewDir = float3(0.0, 0.0, 1.0);
+                float3 halfVec = normalize(lightDir + viewDir);
+                float specAngle = max(dot(normal3D, halfVec), 0.0);
+                float specular = pow(specAngle, 36.0) * 0.88;
+
+                float fresnel = pow(edgeFactor, 2.2);
+                float innerRim = smoothstep(0.0, 1.0, clamp(1.0 - abs(dist + 1.5) / 2.2, 0.0, 1.0));
+                float3 rimHighlight = mix(float3(1.0), baseTint, 0.25) * (fresnel * 0.55 + innerRim * 0.45);
+
+                float3 shaded = clamp(jellyColor + rimHighlight + float3(specular), float3(0.0), float3(1.0));
+                finalRGB = mix(bgOriginal, shaded, aa);
+            }
+
+            return half4(finalRGB, 1.0);
         }
     """
 }

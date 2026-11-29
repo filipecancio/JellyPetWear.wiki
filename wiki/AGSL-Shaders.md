@@ -27,3 +27,8 @@ Em AGSL, o shader simula efeitos de refração e luz. Nas bordas da gelatina, n�
 float rim = exp(-d * 50.0);
 col += float3(0.1, 0.4, 0.9) * rim;
 ```
+
+---
+**Navegação:**
+⬅️ Anterior: [Arquitetura do Projeto](Architecture) | ➡️ Próximo: [Física e Feedback Tátil](Physics-and-Haptics)
+<br>🏠 [Home](Home)

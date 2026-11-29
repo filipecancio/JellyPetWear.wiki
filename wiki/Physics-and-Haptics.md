@@ -23,3 +23,7 @@ val vibrator = getSystemService(Vibrator::class.java)
 vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
 ```
 Isso é disparado quando o usuário inicia o arrasto e quando a gelatina volta a "bater" no centro.
+
+---
+**Navegação:**
+⬅️ Anterior: [Entendendo os Shaders AGSL e SDF](AGSL-Shaders) | 🏠 [Home](Home)

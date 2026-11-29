@@ -5,8 +5,8 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
@@ -18,12 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RuntimeShader
-import androidx.compose.ui.graphics.ShaderBrush
+import android.graphics.RuntimeShader
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
-import androidx.wear.compose.material.MaterialTheme
-import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.MaterialTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,32 +49,26 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun JellyPetApp(onHapticFeedback: () -> Unit) {
+    val density = LocalDensity.current
     val shader = remember { RuntimeShader(JellyShader.AGSL_CODE) }
+    val paint = remember(shader) {
+        android.graphics.Paint().apply {
+            this.shader = shader
+            isAntiAlias = true
+        }
+    }
     
-    var touchX by remember { mutableStateOf(0f) }
-    var touchY by remember { mutableStateOf(0f) }
-    var isPressed by remember { mutableStateOf(false) }
+    var blendFactor by remember { mutableFloatStateOf(48f) }
+    var time by remember { mutableFloatStateOf(0f) }
     
-    var time by remember { mutableStateOf(0f) }
-    var blendFactor by remember { mutableStateOf(30f) } // Controlado pela Coroa Digital
-
-    // Física de mola (Spring Physics)
-    val animatedTouchX by animateFloatAsState(
-        targetValue = if (isPressed) touchX else 0f,
-        animationSpec = spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow),
-        label = "touchX"
-    )
-    
-    val animatedTouchY by animateFloatAsState(
-        targetValue = if (isPressed) touchY else 0f,
-        animationSpec = spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow),
-        label = "touchY"
-    )
+    val touchX = remember { Animatable(0f) }
+    val touchY = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         while (true) {
             time += 0.016f
-            delay(16) // ~60fps
+            kotlinx.coroutines.delay(16)
         }
     }
 
@@ -89,39 +86,90 @@ fun JellyPetApp(onHapticFeedback: () -> Unit) {
             }
             .pointerInput(Unit) {
                 detectDragGestures(
-                    onDragStart = { 
-                        isPressed = true 
+                    onDragStart = { offset ->
                         onHapticFeedback()
+                        val centerX = size.width / 2f
+                        val centerY = size.height / 2f
+                        scope.launch {
+                            touchX.snapTo(offset.x - centerX)
+                            touchY.snapTo(offset.y - centerY)
+                        }
                     },
                     onDragEnd = { 
-                        isPressed = false 
+                        // Soltou: snapback elástico com mola para o centro
+                        scope.launch {
+                            launch {
+                                touchX.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = spring(
+                                        dampingRatio = 0.35f, // Bouncy
+                                        stiffness = Spring.StiffnessLow
+                                    )
+                                )
+                            }
+                            launch {
+                                touchY.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = spring(
+                                        dampingRatio = 0.35f,
+                                        stiffness = Spring.StiffnessLow
+                                    )
+                                )
+                            }
+                        }
                         onHapticFeedback()
+                    },
+                    onDragCancel = {
+                        scope.launch {
+                            launch { touchX.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow)) }
+                            launch { touchY.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow)) }
+                        }
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        scope.launch {
+                            touchX.snapTo(touchX.value + dragAmount.x)
+                            touchY.snapTo(touchY.value + dragAmount.y)
+                        }
                     }
-                ) { change, _ ->
-                    val center = size.minDimension / 2f
-                    touchX = change.position.x - center
-                    touchY = change.position.y - center
-                }
+                )
             }
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onPress = {
-                        isPressed = true
+                    onPress = { offset ->
+                        val centerX = size.width / 2f
+                        val centerY = size.height / 2f
+                        val pokeX = (offset.x - centerX) 
+                        val pokeY = (offset.y - centerY)
+                        
                         onHapticFeedback()
+                        scope.launch {
+                            touchX.snapTo(pokeX)
+                            touchY.snapTo(pokeY)
+                            launch { touchX.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessLow)) }
+                            launch { touchY.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessLow)) }
+                        }
+                        
                         tryAwaitRelease()
-                        isPressed = false
                         onHapticFeedback()
                     }
                 )
             }
     ) {
-        // Passa as uniforms pro shader AGSL
-        shader.setFloatUniform("iResolution", size.width, size.height)
-        shader.setFloatUniform("iTime", time)
-        shader.setFloatUniform("touchOffset", animatedTouchX, animatedTouchY)
-        shader.setFloatUniform("blendFactor", blendFactor)
+        // Passa as uniforms pro shader AGSL (com as propriedades do iOS)
+        shader.setFloatUniform("uResolution", size.width, size.height)
+        shader.setFloatUniform("uCenter", size.width / 2f, size.height / 2f)
+        shader.setFloatUniform("uTouch", touchX.value, touchY.value)
+        shader.setFloatUniform("uBlendK", with(density) { blendFactor.dp.toPx() })
+        shader.setFloatUniform("uAnimTime", time)
+        shader.setFloatUniform("uPetting", if (touchX.value != 0f || touchY.value != 0f) 1.0f else 0.0f)
+        shader.setFloatUniform("uBlink", 0.0f)
         
-        drawRect(brush = ShaderBrush(shader))
+        drawIntoCanvas { canvas ->
+            canvas.nativeCanvas.drawRect(
+                0f, 0f, size.width, size.height, paint
+            )
+        }
     }
     
     LaunchedEffect(Unit) {

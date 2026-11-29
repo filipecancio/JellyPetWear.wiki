@@ -24,3 +24,7 @@ Esses dados são passados para a GPU através de "Uniforms" do AGSL, onde a mate
 ```kotlin
 shader.setFloatUniform("touchOffset", animatedTouchX, animatedTouchY)
 ```
+
+---
+**Navegação:**
+🏠 [Home](Home) | ➡️ Próximo: [Entendendo os Shaders AGSL e SDF](AGSL-Shaders)
